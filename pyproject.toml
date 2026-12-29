@@ -1,6 +1,6 @@
 [project]
 name = "forecast-service"
-version = "1.0.0"
+version = "1.1.0"
 description = "Probabilistic time-series forecasting over HTTP, with Chronos-2, TimesFM and simple baselines"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"

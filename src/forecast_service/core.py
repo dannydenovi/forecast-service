@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 
 import numpy as np
 
+from . import calibration
 from .adapters import Adapter, ModelUnavailable, registry
 from .contracts import ForecastRequest, ForecastResponse, SeriesOut, digest
 from .service import ApiError
@@ -50,7 +51,8 @@ class Forecaster:
         if min(map(len, history)) < adapter.min_history:
             raise ApiError(422, "HISTORY_TOO_SHORT", f"{adapter.name} needs at least {adapter.min_history} values")
         try:
-            results = adapter.predict(history, req.horizon, [s.unit for s in req.series])
+            units, w = [s.unit for s in req.series], req.calibration_windows
+            results = calibration.predict(adapter, history, req.horizon, units, w) if w else adapter.predict(history, req.horizon, units)
         except ModelUnavailable as exc:
             raise ApiError(503, "MODEL_UNAVAILABLE", str(exc), False) from exc
         for s, q in zip(req.series, results, strict=True):
@@ -66,11 +68,12 @@ class Forecaster:
             bases.add(q.basis)
             out.append(SeriesOut(id=s.id, unit=s.unit, first_target=req.cutoff + timedelta(seconds=req.step_s),
                                  p10=clipped[0].tolist(), p50=clipped[1].tolist(), p90=clipped[2].tolist()))
+        revision = adapter.revision + (f"+cal{w}" if w else "")  # a calibrated model is accepted separately
         ms = round((time.perf_counter() - t0) * 1000, 3)
-        fid = "f-" + digest([req.request_id, fingerprint, adapter.revision])[7:23]
-        res = ForecastResponse(forecast_id=fid, model=adapter.name, model_revision=adapter.revision,
+        fid = "f-" + digest([req.request_id, fingerprint, revision])[7:23]
+        res = ForecastResponse(forecast_id=fid, model=adapter.name, model_revision=revision,
                                cutoff=req.cutoff, issued_at=now, step_s=req.step_s, series=out,
-                               interval_basis="+".join(sorted(bases)), validated=self._validated(adapter),
+                               interval_basis="+".join(sorted(bases)), validated=self._validated(adapter, revision),
                                duration_ms=ms, corrections=corrections)
         with self._lock:
             raced = self._issued.setdefault(req.request_id, (fingerprint, res))
@@ -86,8 +89,8 @@ class Forecaster:
                     fh.write(json.dumps(record, separators=(",", ":")) + "\n")
         return res
 
-    def _validated(self, a: Adapter) -> bool:
-        return a.validated or f"{a.name}@{a.revision}" in self.accepted
+    def _validated(self, a: Adapter, revision: str | None = None) -> bool:
+        return a.validated or f"{a.name}@{revision or a.revision}" in self.accepted
 
     def models(self) -> list[dict]:
         rows = []

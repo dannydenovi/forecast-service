@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from forecast_service.adapters import Baseline, Quantiles, ordered
 from forecast_service.app import build
+from forecast_service.contracts import ForecastRequest
 from forecast_service.core import Forecaster
 
 START = "2026-01-15T08:00:00Z"
@@ -71,3 +72,36 @@ def test_invalid_model_output_is_refused_and_rounding_is_repaired():
 def test_starts_without_model_libraries():
     code = "import sys, forecast_service.app; assert not {'torch', 'chronos', 'timesfm'} & set(sys.modules)"
     subprocess.run([sys.executable, "-c", code], check=True, env={"PYTHONPATH": "src", "PATH": "/usr/bin"})
+
+
+class Overconfident:
+    """Right on average, with a range far too narrow for the noise."""
+    name, revision, validated, min_history = "narrow", "r1", False, 2
+
+    def predict(self, series, horizon, units):
+        self.batch = len(series)
+        c = [np.full(horizon, 50.0) for _ in series]
+        return [Quantiles(x - 0.1, x, x + 0.1, "test") for x in c]
+
+
+def test_calibration_widens_a_range_that_is_too_narrow():
+    rng = np.random.default_rng(3)
+    values = (50 + rng.normal(0, 5, 360)).clip(0).tolist()
+    model = Overconfident()
+    core = Forecaster({"narrow": model})
+
+    def ask(w):
+        return core.forecast(ForecastRequest.model_validate(
+            body(values, request_id=f"c{w}", adapter="narrow", step_s=10, calibration_windows=w)))
+    raw, cal = ask(0), ask(5)
+    assert model.batch == 6 and cal.model_revision == "r1+cal5" and cal.interval_basis == "test+calibrated"
+    assert cal.series[0].p50 == raw.series[0].p50
+    future = 50 + rng.normal(0, 5, (400, 60))
+    s = cal.series[0]
+    inside = ((future >= np.array(s.p10)) & (future <= np.array(s.p90))).mean()
+    assert 0.7 <= inside <= 0.93, inside
+
+
+def test_calibration_uses_only_the_history_it_was_given():
+    from forecast_service.calibration import cutoffs
+    assert all(c + 60 <= 360 for c in cutoffs(360, 60, 5, 16)) and cutoffs(80, 60, 5, 16) == []

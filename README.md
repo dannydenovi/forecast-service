@@ -28,6 +28,12 @@ curl localhost:8080/v1/forecast -H 'content-type: application/json' -d '{
 
 Values are evenly spaced by `step_s`, oldest first. One request takes up to 64 series and 120 future steps. Each adapter needs a minimum history: 16 values for Chronos-2, 32 for TimesFM. The full contract is in [openapi.json](openapi.json).
 
+### Calibrated ranges
+
+Model ranges can be too narrow on data the model has not seen. With `"calibration_windows": 5` the service also forecasts from five
+earlier points of the history you send, measures the misses, and widens p10 and p90 by them. The median does not change, a range never
+shrinks, `model_revision` gains `+cal5`, and the cost is about six times one forecast.
+
 ## Settings
 
 | Variable | Meaning |

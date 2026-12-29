@@ -54,6 +54,7 @@ class ForecastRequest(Contract):
     horizon_s: int = Field(600, ge=5, le=86400)
     quantiles: list[float] = Field(default_factory=lambda: list(QUANTILES))
     series: list[SeriesIn] = Field(min_length=1, max_length=64)
+    calibration_windows: int = Field(0, ge=0, le=8)  # 0 returns the model range as it is
 
     @model_validator(mode="after")
     def _shape(self) -> ForecastRequest:

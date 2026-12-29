@@ -11,7 +11,7 @@ ERRORS: dict = {c: {"model": ErrorBody} for c in (409, 422, 429, 503)}
 
 def build(forecaster: Forecaster | None = None):
     core = forecaster or Forecaster(archive=os.environ.get("FORECAST_ARCHIVE") or None)
-    app = create_app("forecast-service", "1.0.0", max_inflight=int(os.environ.get("MAX_INFLIGHT", "4")),
+    app = create_app("forecast-service", "1.1.0", max_inflight=int(os.environ.get("MAX_INFLIGHT", "4")),
                      ready=lambda: {"models": core.models()})
 
     @app.post("/v1/forecast", response_model=ForecastResponse, responses=ERRORS)
