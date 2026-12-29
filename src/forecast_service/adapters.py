@@ -146,7 +146,7 @@ class TimesFM:
             except ImportError as exc:
                 raise ModelUnavailable("timesfm is not installed") from exc
             model = timesfm.TimesFM_2p5_200M_torch.from_pretrained(self.path, torch_compile=False)
-            model.compile(timesfm.ForecastConfig(max_context=1024, max_horizon=128, normalize_inputs=True, per_core_batch_size=8,
+            model.compile(timesfm.ForecastConfig(max_context=int(os.environ.get("TIMESFM_MAX_CONTEXT", "1024")), max_horizon=128, normalize_inputs=True, per_core_batch_size=8,
                                                  use_continuous_quantile_head=True, fix_quantile_crossing=True))
             self._model = model
         return self._model

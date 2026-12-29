@@ -40,6 +40,7 @@ shrinks, `model_revision` gains `+cal5`, and the cost is about six times one for
 |---|---|
 | `CHRONOS2_PATH`, `CHRONOS2_REVISION` | Local weights and their commit id. Both are required |
 | `TIMESFM_PATH`, `TIMESFM_REVISION` | The same for TimesFM |
+| `TIMESFM_MAX_CONTEXT` | Most recent values TimesFM reads, 1024 by default. Set it to your history length, rounded up to a multiple of 32, to save time |
 | `VALIDATED_MODELS` | `adapter@revision` pairs you have accepted. Responses then carry `"validated": true` |
 | `MAX_INFLIGHT` | Simultaneous requests, 4 by default |
 | `FORECAST_ARCHIVE` | Optional file that records every request and response |
