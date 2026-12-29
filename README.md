@@ -63,3 +63,12 @@ uv sync && uv run pytest
 | `FORECAST_ARCHIVE` | Optional file that records every request and response |
 
 The service never downloads weights while serving, and returns 503 if they are missing. It has no authentication: keep it on a private network.
+
+## Related repositories
+
+| Repository | How it relates |
+|---|---|
+| [anomaly-detector](https://github.com/dannydenovi/anomaly-detector) | Compares a reading with a forecast from this service (`forecast-residual` mode) |
+| [TEMA-Offloading](https://github.com/dannydenovi/TEMA-Offloading) | Uses both services to move a wildfire detector away from overloaded machines |
+
+This service needs neither of them and works on its own.
