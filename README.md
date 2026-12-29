@@ -22,9 +22,20 @@ Or build the image with `docker build -t forecast-service .`. Leave out `--extra
 
 ```
 curl localhost:8080/v1/forecast -H 'content-type: application/json' -d '{
-  "request_id": "demo-1", "adapter": "chronos-2", "step_s": 15, "horizon_s": 600,
-  "series": [{"id": "node-1.cpu", "unit": "%", "start": "2026-01-15T10:00:00Z", "values": [21, 22, 20], "maximum": 100}]}'
+  "request_id": "demo-1", "adapter": "rolling-median", "step_s": 15, "horizon_s": 60,
+  "series": [{"id": "node-1.cpu", "unit": "%", "start": "2026-01-15T10:00:00Z", "maximum": 100,
+              "values": [21, 22, 20, 21, 23, 22, 21, 20, 22, 21, 23, 22, 20, 21, 22, 21, 20, 22, 23, 21, 22, 20, 21, 22, 23, 21, 20, 22, 21, 22, 23, 21]}]}'
 ```
+
+This runs without model weights. Set `adapter` to `chronos-2` or `timesfm` once their weights are in place. The answer holds one value per
+future step in `p10`, `p50` and `p90` for each series, plus the model and its revision.
+
+| Endpoint | Use |
+|---|---|
+| `POST /v1/forecast` | Forecast one or more series |
+| `GET /v1/models` | Adapters and whether they are ready |
+| `GET /healthz`, `GET /readyz`, `GET /version` | Liveness, readiness, version |
+| `GET /docs` | Interactive documentation |
 
 Values are evenly spaced by `step_s`, oldest first. One request takes up to 64 series and 120 future steps. Each adapter needs a minimum history: 16 values for Chronos-2, 32 for TimesFM. The full contract is in [openapi.json](openapi.json).
 
@@ -33,6 +44,12 @@ Values are evenly spaced by `step_s`, oldest first. One request takes up to 64 s
 Model ranges can be too narrow on data the model has not seen. With `"calibration_windows": 5` the service also forecasts from five
 earlier points of the history you send, measures the misses, and widens p10 and p90 by them. The median does not change, a range never
 shrinks, `model_revision` gains `+cal5`, and the cost is about six times one forecast.
+
+## Test
+
+```
+uv sync && uv run pytest
+```
 
 ## Settings
 
