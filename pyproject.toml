@@ -1,0 +1,37 @@
+[project]
+name = "forecast-service"
+version = "1.0.0"
+description = "Probabilistic time-series forecasting over HTTP, with Chronos-2, TimesFM and simple baselines"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = ["fastapi>=0.115", "uvicorn>=0.30", "pydantic>=2.8", "numpy>=1.26", "prometheus-client>=0.20"]
+
+[project.optional-dependencies]
+models = ["chronos-forecasting==3.0.0", "timesfm==3.0.2", "torch>=2.7", "huggingface-hub>=0.28"]
+
+[dependency-groups]
+dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.6"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/forecast_service"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+filterwarnings = ["ignore:Using `httpx`"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"

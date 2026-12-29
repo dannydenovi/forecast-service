@@ -1,0 +1,457 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "forecast-service",
+  "version": "1.0.0"
+ },
+ "paths": {
+  "/healthz": {
+   "get": {
+    "tags": [
+     "ops"
+    ],
+    "summary": "Healthz",
+    "operationId": "healthz_healthz_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Healthz Healthz Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/readyz": {
+   "get": {
+    "tags": [
+     "ops"
+    ],
+    "summary": "Readyz",
+    "operationId": "readyz_readyz_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Readyz Readyz Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/version": {
+   "get": {
+    "tags": [
+     "ops"
+    ],
+    "summary": "Version ",
+    "operationId": "version__version_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Version  Version Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/forecast": {
+   "post": {
+    "summary": "Forecast",
+    "operationId": "forecast_v1_forecast_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ForecastRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ForecastResponse"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Conflict",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Unprocessable Entity",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too Many Requests",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Service Unavailable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/models": {
+   "get": {
+    "summary": "Models",
+    "operationId": "models_v1_models_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "type": "array",
+         "title": "Response Models V1 Models Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "ErrorBody": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "retryable": {
+      "type": "boolean",
+      "title": "Retryable",
+      "default": false
+     },
+     "trace_id": {
+      "type": "string",
+      "title": "Trace Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "code",
+     "message",
+     "trace_id"
+    ],
+    "title": "ErrorBody"
+   },
+   "ForecastRequest": {
+    "properties": {
+     "request_id": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.:\\-]+$",
+      "title": "Request Id"
+     },
+     "adapter": {
+      "type": "string",
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Adapter",
+      "default": "last-value"
+     },
+     "step_s": {
+      "type": "integer",
+      "maximum": 3600.0,
+      "minimum": 5.0,
+      "title": "Step S",
+      "default": 30
+     },
+     "horizon_s": {
+      "type": "integer",
+      "maximum": 86400.0,
+      "minimum": 5.0,
+      "title": "Horizon S",
+      "default": 600
+     },
+     "quantiles": {
+      "items": {
+       "type": "number"
+      },
+      "type": "array",
+      "title": "Quantiles"
+     },
+     "series": {
+      "items": {
+       "$ref": "#/components/schemas/SeriesIn"
+      },
+      "type": "array",
+      "maxItems": 64,
+      "minItems": 1,
+      "title": "Series"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "request_id",
+     "series"
+    ],
+    "title": "ForecastRequest"
+   },
+   "ForecastResponse": {
+    "properties": {
+     "forecast_id": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.:\\-]+$",
+      "title": "Forecast Id"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "model_revision": {
+      "type": "string",
+      "title": "Model Revision"
+     },
+     "cutoff": {
+      "type": "string",
+      "title": "Cutoff"
+     },
+     "issued_at": {
+      "type": "string",
+      "title": "Issued At"
+     },
+     "step_s": {
+      "type": "integer",
+      "title": "Step S"
+     },
+     "series": {
+      "items": {
+       "$ref": "#/components/schemas/SeriesOut"
+      },
+      "type": "array",
+      "title": "Series"
+     },
+     "interval_basis": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Interval Basis"
+     },
+     "validated": {
+      "type": "boolean",
+      "title": "Validated",
+      "default": false
+     },
+     "duration_ms": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration Ms"
+     },
+     "corrections": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Corrections"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "forecast_id",
+     "model",
+     "model_revision",
+     "cutoff",
+     "issued_at",
+     "step_s",
+     "series"
+    ],
+    "title": "ForecastResponse"
+   },
+   "SeriesIn": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.:\\-]+$",
+      "title": "Id"
+     },
+     "unit": {
+      "type": "string",
+      "maxLength": 16,
+      "minLength": 1,
+      "title": "Unit"
+     },
+     "start": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Start"
+     },
+     "values": {
+      "items": {
+       "type": "number"
+      },
+      "type": "array",
+      "maxItems": 4096,
+      "minItems": 1,
+      "title": "Values"
+     },
+     "minimum": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minimum",
+      "default": 0
+     },
+     "maximum": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Maximum"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "unit",
+     "start",
+     "values"
+    ],
+    "title": "SeriesIn"
+   },
+   "SeriesOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.:\\-]+$",
+      "title": "Id"
+     },
+     "unit": {
+      "type": "string",
+      "maxLength": 16,
+      "minLength": 1,
+      "title": "Unit"
+     },
+     "first_target": {
+      "type": "string",
+      "title": "First Target"
+     },
+     "p10": {
+      "items": {
+       "type": "number"
+      },
+      "type": "array",
+      "title": "P10"
+     },
+     "p50": {
+      "items": {
+       "type": "number"
+      },
+      "type": "array",
+      "title": "P50"
+     },
+     "p90": {
+      "items": {
+       "type": "number"
+      },
+      "type": "array",
+      "title": "P90"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "unit",
+     "first_target",
+     "p10",
+     "p50",
+     "p90"
+    ],
+    "title": "SeriesOut"
+   }
+  }
+ }
+}
